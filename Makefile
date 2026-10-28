@@ -1,0 +1,27 @@
+NAME            =       ft_ping
+
+CC              =       gcc
+
+CFLAGS          =       -Wall -Werror -Wextra
+
+SRCS			= 		./src/main.c
+
+OBJS			= 		$(SRCS:.c=.o)
+
+all : $(NAME)
+
+%.o : %.c $(INCLUDE)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(NAME) : $(OBJS)
+	$(CC) $(CFLAGS) $(OBJS) -o $(NAME)
+
+clean :
+	rm -f $(OBJS)
+
+fclean : clean
+	rm -f $(NAME)
+
+re : fclean all
+
+.PHONY: all clean fclean re
