@@ -4,16 +4,33 @@
 #include <sys/socket.h>
 #include <netdb.h>
 #include <arpa/inet.h>
-#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 
-int main(int argc, char **argv) {
-	if (argc == 1) {
-		printf("ft_ping: missing host operand\n"
-			"Try 'ft_ping -?' for more information.\n");
-		return 1;
-	}
+#define IPV4_HEADER_SIZE 20
+#define ICMP_HEADER_SIZE 8
 
-	struct addrinfo hints, *res;
+typedef struct ping_ctx {
+    int                 sock;
+    struct addrinfo     *res;
+    char                ip_str[INET_ADDRSTRLEN];
+    uint16_t            id;
+    int                 sent, received;
+    double              rtt_min, rtt_max, rtt_sum, rtt_sum_sq;
+} ping_ctx;
+
+typedef struct icmp_header
+{
+    uint8_t     type;
+    uint8_t     code;
+    uint16_t    checksum;
+    uint16_t    identifier;
+    uint16_t    sequence;
+} icmp_header;
+
+
+struct addrinfo *resolve_host(char* hostname) {
+    struct addrinfo hints, *res;
 
 	memset(&hints, 0, sizeof(hints));
 
@@ -22,17 +39,38 @@ int main(int argc, char **argv) {
 	hints.ai_protocol = IPPROTO_ICMP;
 
 
-	int status = getaddrinfo(argv[1], NULL, &hints, &res);
+	int status = getaddrinfo(hostname, NULL, &hints, &res);
 
 	if (status != 0) {
-		fprintf(stderr, "ft_ping: getaddrinfo: error: %s\n", gai_strerror(status));
-		return 1;
+		fprintf(stderr, "ft_ping: %s: %s\n", hostname, gai_strerror(status));
+        exit(1);
 	}
 
-	struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
-	char ip_str[INET_ADDRSTRLEN];
+    return res;
+}
 
-	inet_ntop(AF_INET, &(ipv4->sin_addr), ip_str, INET_ADDRSTRLEN);
 
-	printf("%s\n", ip_str);
+int main(int argc, char **argv) {
+	if (argc == 1) {
+		printf("ft_ping: missing host operand\n"
+			"Try 'ft_ping -?' for more information.\n");
+		return 1;
+	}
+    struct ping_ctx ctx;
+
+    ctx.res = resolve_host(argv[1]);
+
+    // extract the ip string from FQDNs (used for logs)
+	inet_ntop(AF_INET, &(((struct sockaddr_in *)ctx.res->ai_addr)->sin_addr), ctx.ip_str, INET_ADDRSTRLEN);
+
+    printf("PING %s (%s) %d(%d) bytes of data.\n", argv[1], ctx.ip_str, 56, 56 + IPV4_HEADER_SIZE + ICMP_HEADER_SIZE);
+
+    ctx.sock = socket(ctx.res->ai_family, ctx.res->ai_socktype, ctx.res->ai_protocol);
+    if (ctx.sock == -1) {
+        fprintf(stderr , "ft_ping: ");
+        perror("socket");
+        freeaddrinfo(ctx.res);
+        return (1);
+    }
+
 }
