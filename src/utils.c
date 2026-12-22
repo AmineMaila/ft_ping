@@ -1,0 +1,50 @@
+#include <stdint.h>
+#include <time.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <string.h>
+#include <stdio.h>
+#include "../include/ping.h"
+
+
+uint64_t    get_time_us(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+
+    return ((uint64_t)ts.tv_sec * 1000000
+            + ts.tv_nsec / 1000);
+}
+
+struct addrinfo *resolve_host(const char* hostname)
+{
+	struct addrinfo hints, *res;
+
+	memset(&hints, 0, sizeof(hints));
+
+	hints.ai_family = AF_INET;
+	hints.ai_socktype = SOCK_RAW;
+	hints.ai_protocol = IPPROTO_ICMP;
+
+
+	int status = getaddrinfo(hostname, NULL, &hints, &res);
+
+	if (status != 0) {
+		fprintf(stderr, "ft_ping: %s: %s\n", hostname, gai_strerror(status));
+		return NULL;
+	}
+
+	return res;
+}
+
+void    print_initial_log(t_ping_ctx* ctx)
+{
+	printf(
+		"PING %s (%s): %d data bytes\n",
+		ctx->config.destination,
+		ctx->ip_str,
+		DEFAULT_PAYLOAD_SIZE
+	);
+}

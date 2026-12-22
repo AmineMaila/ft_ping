@@ -1,0 +1,75 @@
+#ifndef PING_H
+# define PING_H
+
+# include <stdbool.h>
+# include <stddef.h>
+# include <stdint.h>
+# include <netdb.h>
+# include <netinet/in.h>
+# include <signal.h>
+
+# define DEFAULT_PAYLOAD_SIZE 56
+# define DEFAULT_INTERVAL_US 1000000
+# define FLOOD_INTERVAL_US   10000
+# define DEFAULT_LINGER_US   10000000
+# define MAX_PATTERN_SIZE    16
+
+# define ICMP_TYPE_OFFSET      0
+# define ICMP_CODE_OFFSET      1
+# define ICMP_CHECKSUM_OFFSET  2
+# define ICMP_ID_OFFSET        4
+# define ICMP_SEQ_OFFSET       6
+# define ICMP_PAYLOAD_OFFSET   8
+
+# define IPV4_HEADER_SIZE 20
+# define ICMP_HEADER_SIZE 8
+# define ICMP_PACKET_SIZE (ICMP_HEADER_SIZE + DEFAULT_PAYLOAD_SIZE)
+# define RECV_BUFFER_SIZE 65535
+
+typedef struct s_ping_config
+{
+	bool        verbose;
+	bool        flood;
+	bool		interval_set;
+
+	size_t      count;
+	size_t      preload;
+	uint64_t    interval_us;
+    uint64_t    linger_us;
+
+	uint8_t     pattern[MAX_PATTERN_SIZE];
+	size_t      pattern_len;
+	const char  *destination;
+}   t_ping_config;
+
+typedef struct s_ping_ctx {
+
+	t_ping_config       config;
+
+	int                 sock;
+	struct addrinfo     *res;
+	char                ip_str[INET_ADDRSTRLEN];
+	uint16_t            id;
+	bool				is_dgram;
+
+	size_t            sent;
+	size_t            received;
+
+	double              rtt_min;
+	double              rtt_max;
+	double              rtt_sum;
+	double              rtt_sum_sq;
+}	t_ping_ctx;
+
+extern volatile sig_atomic_t g_running;
+
+uint64_t        get_time_us(void);
+void            print_initial_log(t_ping_ctx* ctx);
+struct addrinfo *resolve_host(const char* hostname);
+void            init_icmp_packet(uint8_t *packet, t_ping_ctx *ctx);
+uint16_t        icmp_checksum(uint8_t *buf, size_t len);
+void            prepare_icmp_packet(uint8_t *packet, const t_ping_ctx *ctx);
+void            init_payload(uint8_t *payload, t_ping_config *config);
+int             run(t_ping_ctx *ctx, uint8_t *packet);
+
+#endif

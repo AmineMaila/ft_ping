@@ -4,9 +4,11 @@ CC              =       gcc
 
 CFLAGS          =       -Wall -Werror -Wextra
 
-SRCS			= 		./src/main.c
+SRCS			= 		./src/main.c ./src/packet.c ./src/utils.c ./src/event_loop.c
 
 OBJS			= 		$(SRCS:.c=.o)
+
+INCLUDE			=		./include/ping.h
 
 all : $(NAME)
 
