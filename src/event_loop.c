@@ -1,6 +1,7 @@
 #include "../include/ping.h"
+#include <stdio.h>
 #include <poll.h>
-#include <signal.h>
+#include <errno.h>
 
 volatile sig_atomic_t g_running = 1;
 
@@ -45,8 +46,26 @@ int recv_icmp_packet(int fd, uint8_t *buf, size_t capacity, struct sockaddr_in *
     return bytes_received;
 }
 
+int	get_poll_timeout(uint64_t deadline) {
+	uint64_t now = get_time_us();
 
-int run(t_ping_ctx *ctx, uint8_t *packet) {
+	if (now >= deadline) {
+		return 0;
+	}
+
+	uint64_t remaining = deadline - now;
+
+	uint64_t ms = (remaining + 999) / 1000;
+
+	if (ms > INT32_MAX) {
+		return INT32_MAX;
+	}
+
+	return (int)ms;
+}
+
+
+int	run(t_ping_ctx *ctx, uint8_t *packet) {
     bool            lingering = false;
     uint64_t        linger_until = 0;
     struct pollfd   fds[1];
@@ -60,14 +79,15 @@ int run(t_ping_ctx *ctx, uint8_t *packet) {
         uint64_t    now = get_time_us();
 
         if (lingering &&
-            (ctx->received >= ctx->sent || now >= linger_until))
-            break;
+            (ctx->received >= ctx->sent || now >= linger_until)) {
+
+			break;
+		}
 
         if (!lingering && now >= next_send_at) {
             if (send_icmp_packet(ctx, packet) == -1) {
                 return -1;
             }
-            
             now = get_time_us();
 
             if (ctx->config.count != 0
@@ -75,21 +95,22 @@ int run(t_ping_ctx *ctx, uint8_t *packet) {
                 lingering = true;
                 linger_until = now + ctx->config.linger_us;
             }
-            else
+            else {
+
                 next_send_at = now + ctx->config.interval_us;
+			}
         }
 
         uint64_t deadline = lingering ? linger_until : next_send_at;
-
         int status = poll(fds, 1, get_poll_timeout(deadline));
 
         if (status == -1) {
+			if (errno = EINTR) {
+				continue;
+			}
             perror("ft_ping: poll");
-            continue;
-        } else if (status == 0) {
-            send_icmp_packet(ctx, packet);
-            next_send_at = get_time_us() + ctx->config.interval_us;
-        } else {
+            return -1;
+        } else if (status > 0) {
             struct sockaddr_in source;
             ssize_t bytes_received = recv_icmp_packet(
                 fds[0].fd,
@@ -97,6 +118,7 @@ int run(t_ping_ctx *ctx, uint8_t *packet) {
                 RECV_BUFFER_SIZE,
                 &source
             );
+			printf("%ld bytes\n", bytes_received);
             // print log
         }
     }
