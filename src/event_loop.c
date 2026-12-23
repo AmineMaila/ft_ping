@@ -2,10 +2,12 @@
 #include <stdio.h>
 #include <poll.h>
 #include <errno.h>
+#include <string.h>
 
 volatile sig_atomic_t g_running = 1;
 
-int send_icmp_packet(t_ping_ctx *ctx, uint8_t *packet) {
+int send_icmp_packet(t_ping_ctx *ctx, uint8_t *packet)
+{
     prepare_icmp_packet(packet, ctx);
 
     ssize_t bytes_sent = sendto(
@@ -17,7 +19,8 @@ int send_icmp_packet(t_ping_ctx *ctx, uint8_t *packet) {
         ctx->res->ai_addrlen
     );
 
-    if (bytes_sent == -1) {
+    if (bytes_sent == -1)
+	{
         perror("ft_ping: sendto");
         return (-1);
     }
@@ -27,76 +30,73 @@ int send_icmp_packet(t_ping_ctx *ctx, uint8_t *packet) {
     return (0);
 }
 
-int recv_icmp_packet(int fd, uint8_t *buf, size_t capacity, struct sockaddr_in *source) {
-    socklen_t addrlen = sizeof(*source);
+int recv_icmp_packet(int fd, uint8_t *buf, size_t capacity)
+{
 
     ssize_t bytes_received = recvfrom(
         fd,
         buf,
         capacity,
         0,
-        (struct sockaddr *)source,
-        &addrlen
+        NULL,
+        NULL
     );
 
-    if (bytes_received == -1) {
+    if (bytes_received == -1)
         perror("ft_ping: recvfrom");
-    }
 
     return bytes_received;
 }
 
-int	get_poll_timeout(uint64_t deadline) {
+int	get_poll_timeout(uint64_t deadline)
+{
 	uint64_t now = get_time_us();
 
-	if (now >= deadline) {
+	if (now >= deadline)
 		return 0;
-	}
 
 	uint64_t remaining = deadline - now;
 
 	uint64_t ms = (remaining + 999) / 1000;
 
-	if (ms > INT32_MAX) {
+	if (ms > INT32_MAX)
 		return INT32_MAX;
-	}
 
 	return (int)ms;
 }
 
-
-int	run(t_ping_ctx *ctx, uint8_t *packet) {
-    bool            lingering = false;
-    uint64_t        linger_until = 0;
-    struct pollfd   fds[1];
-    uint8_t         buffer[RECV_BUFFER_SIZE];
-    uint64_t        next_send_at = get_time_us();
+int	run(t_ping_ctx *ctx, uint8_t *packet)
+{
+    bool            	lingering = false;
+    uint64_t        	linger_until = 0;
+    struct pollfd   	fds[1];
+    uint8_t         	buffer[RECV_BUFFER_SIZE];
+    uint64_t        	next_send_at = get_time_us();
 
     fds[0].fd = ctx->sock;
     fds[0].events = POLLIN;
 
-    while (g_running) {
+    while (g_running)
+	{
         uint64_t    now = get_time_us();
 
         if (lingering &&
-            (ctx->received >= ctx->sent || now >= linger_until)) {
-
+            (ctx->received >= ctx->sent || now >= linger_until))
 			break;
-		}
 
         if (!lingering && now >= next_send_at) {
-            if (send_icmp_packet(ctx, packet) == -1) {
+            if (send_icmp_packet(ctx, packet) == -1)
                 return -1;
-            }
             now = get_time_us();
 
             if (ctx->config.count != 0
-                && ctx->sent >= ctx->config.count) {
+                && ctx->sent >= ctx->config.count)
+			{
                 lingering = true;
                 linger_until = now + ctx->config.linger_us;
             }
-            else {
-
+            else
+			{
                 next_send_at = now + ctx->config.interval_us;
 			}
         }
@@ -104,22 +104,28 @@ int	run(t_ping_ctx *ctx, uint8_t *packet) {
         uint64_t deadline = lingering ? linger_until : next_send_at;
         int status = poll(fds, 1, get_poll_timeout(deadline));
 
-        if (status == -1) {
-			if (errno = EINTR) {
+        if (status == -1)
+		{
+			if (errno = EINTR)
 				continue;
-			}
             perror("ft_ping: poll");
             return -1;
-        } else if (status > 0) {
-            struct sockaddr_in source;
+        }
+		if (status > 0 && (fds[0].revents & POLLIN))
+		{
             ssize_t bytes_received = recv_icmp_packet(
                 fds[0].fd,
                 buffer,
-                RECV_BUFFER_SIZE,
-                &source
+                RECV_BUFFER_SIZE
             );
-			printf("%ld bytes\n", bytes_received);
-            // print log
+			if (bytes_received == -1)
+			{
+				if (errno == EINTR)
+					continue;
+				return -1;
+			}
+			if (bytes_received > 0)
+				process_icmp_packet(ctx, buffer, (size_t)bytes_received);
         }
     }
     return 0;

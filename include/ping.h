@@ -23,8 +23,27 @@
 
 # define IPV4_HEADER_SIZE 20
 # define ICMP_HEADER_SIZE 8
+# define ICMP_MINLEN 8
 # define ICMP_PACKET_SIZE (ICMP_HEADER_SIZE + DEFAULT_PAYLOAD_SIZE)
 # define RECV_BUFFER_SIZE 65535
+
+typedef struct s_icmp_view
+{
+    size_t          icmp_len;
+    struct in_addr  source;
+    uint8_t         ttl;
+    const uint8_t   *icmp;
+} t_icmp_view;
+
+typedef struct s_ping_reply
+{
+    uint64_t        timestamp;
+    size_t          icmp_len;
+    struct in_addr  source;
+    uint16_t        sequence;
+    uint16_t        id;
+    uint8_t         ttl;
+} t_ping_reply;
 
 typedef struct s_ping_config
 {
@@ -71,5 +90,6 @@ uint16_t        icmp_checksum(uint8_t *buf, size_t len);
 void            prepare_icmp_packet(uint8_t *packet, const t_ping_ctx *ctx);
 void            init_payload(uint8_t *payload, t_ping_config *config);
 int             run(t_ping_ctx *ctx, uint8_t *packet);
+void			process_icmp_packet(t_ping_ctx *ctx, uint8_t *buffer, size_t buflen);
 
 #endif

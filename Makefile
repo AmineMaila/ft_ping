@@ -4,7 +4,7 @@ CC              =       gcc
 
 CFLAGS          =       -Wall -Werror -Wextra
 
-SRCS			= 		./src/main.c ./src/packet.c ./src/utils.c ./src/event_loop.c
+SRCS			= 		./src/main.c ./src/packet.c ./src/utils.c ./src/event_loop.c ./src/parse_icmp.c
 
 OBJS			= 		$(SRCS:.c=.o)
 
