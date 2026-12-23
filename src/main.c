@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include "../include/ping.h"
 #include <signal.h>
+#include <float.h>
 
 void sigint_handler(int signum) {
     (void)signum;
@@ -26,10 +27,12 @@ int main(int argc, char **argv)
 	t_ping_ctx ctx = {0};
 
 	ctx.sock = -1;
+	ctx.rtt_min = DBL_MAX;
+	ctx.rtt_max = 0.0;
 	ctx.config.interval_us = DEFAULT_INTERVAL_US;
 	ctx.config.linger_us = DEFAULT_LINGER_US;
 	ctx.config.destination = argv[1];
-	ctx.config.count = 5;
+	ctx.config.count = 4;
     ctx.id = (uint16_t)getpid();
 
 	ctx.res = resolve_host(ctx.config.destination);

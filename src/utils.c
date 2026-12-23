@@ -4,6 +4,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <string.h>
+#include <math.h>
 #include <stdio.h>
 #include "../include/ping.h"
 
@@ -50,15 +51,28 @@ void    print_initial_log(t_ping_ctx* ctx)
 }
 
 void    print_stats(t_ping_ctx *ctx) {
-    int packet_loss = ((ctx->sent - ctx->received) * 100) / ctx->sent;
+    int		packet_loss = ((ctx->sent - ctx->received) * 100) / ctx->sent;
+	size_t	n = ctx->received + ctx->duplicates;
+	double	average = ctx->rtt_sum / n;
+	double	variance = (ctx->rtt_sum_sq / n) - average * average;
+	double	stddev = sqrt(variance);
+	char	dup_buf[32] = "";
 
+	if (ctx->duplicates > 0)
+		snprintf(dup_buf, sizeof(dup_buf), ", +%ld duplicates", ctx->duplicates);
 
     printf(
         "--- %s ping statistics ---\n"
-        "%ld packets transmitted, %ld packets received, %d%% packet loss\n"
-        ,ctx->config.destination,
+        "%ld packets transmitted, %ld packets received%s, %d%% packet loss\n"
+		"round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n",
+		ctx->config.destination,
         ctx->sent,
         ctx->received,
-        packet_loss
+		dup_buf,
+        packet_loss,
+		ctx->rtt_min,
+		average,
+		ctx->rtt_max,
+		stddev
     );
 }

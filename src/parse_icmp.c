@@ -139,18 +139,28 @@ void	process_icmp_packet(
             if (ctx->rtt_min > round_trip) ctx->rtt_min = round_trip;
             if (ctx->rtt_max < round_trip) ctx->rtt_max = round_trip;
             ctx->rtt_sum+=round_trip;
+			ctx->rtt_sum_sq+=round_trip * round_trip;
 
-			if (inet_ntop(AF_INET, &reply.source, ip_str, INET_ADDRSTRLEN) == NULL) {
+			if (inet_ntop(AF_INET, &reply.source, ip_str, INET_ADDRSTRLEN) == NULL)
 				return;
+
+			bool	duplicate = ctx->seen[reply.sequence];
+			if (duplicate == true)
+				ctx->duplicates++;
+			else
+			{
+				ctx->seen[reply.sequence] = true;
+				ctx->received++;
 			}
-			ctx->received++;
+
 			printf(
-				"%ld bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms\n",
+				"%ld bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms%s\n",
 				reply.icmp_len,
 				ip_str,
 				reply.sequence,
 				reply.ttl,
-				round_trip
+				round_trip,
+				duplicate ? " (DUP!)" : ""
 			);
 		}
 	}

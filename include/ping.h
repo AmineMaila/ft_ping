@@ -75,6 +75,7 @@ typedef struct s_ping_ctx {
 	size_t              sent;
 	size_t              received;
     bool                seen[SEQUENCE_COUNT];
+    size_t              duplicates;
 
 	double              rtt_min;
 	double              rtt_max;
@@ -84,14 +85,14 @@ typedef struct s_ping_ctx {
 
 extern volatile sig_atomic_t g_running;
 
+struct addrinfo *resolve_host(const char* hostname);
 uint64_t        get_time_us(void);
 void            print_initial_log(t_ping_ctx* ctx);
-struct addrinfo *resolve_host(const char* hostname);
 void            init_icmp_packet(uint8_t *packet, t_ping_ctx *ctx);
 uint16_t        icmp_checksum(uint8_t *buf, size_t len);
 void            prepare_icmp_packet(uint8_t *packet, const t_ping_ctx *ctx);
 void            init_payload(uint8_t *payload, t_ping_config *config);
 int             run(t_ping_ctx *ctx, uint8_t *packet);
 void			process_icmp_packet(t_ping_ctx *ctx, uint8_t *buffer, size_t buflen);
-
+void   			print_stats(t_ping_ctx *ctx);
 #endif
