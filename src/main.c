@@ -29,6 +29,7 @@ int main(int argc, char **argv)
 	ctx.config.interval_us = DEFAULT_INTERVAL_US;
 	ctx.config.linger_us = DEFAULT_LINGER_US;
 	ctx.config.destination = argv[1];
+	ctx.config.count = 5;
     ctx.id = (uint16_t)getpid();
 
 	ctx.res = resolve_host(ctx.config.destination);
@@ -55,6 +56,8 @@ int main(int argc, char **argv)
     signal(SIGINT, sigint_handler);
 
     run(&ctx, packet);
+
+    print_stats(&ctx);
 
     return (0);
 }

@@ -8,7 +8,6 @@
 # include <netinet/in.h>
 # include <signal.h>
 
-# define DEFAULT_PAYLOAD_SIZE 56
 # define DEFAULT_INTERVAL_US 1000000
 # define FLOOD_INTERVAL_US   10000
 # define DEFAULT_LINGER_US   10000000
@@ -25,7 +24,9 @@
 # define ICMP_HEADER_SIZE 8
 # define ICMP_MINLEN 8
 # define ICMP_PACKET_SIZE (ICMP_HEADER_SIZE + DEFAULT_PAYLOAD_SIZE)
+# define SEQUENCE_COUNT 65536
 # define RECV_BUFFER_SIZE 65535
+# define DEFAULT_PAYLOAD_SIZE 56
 
 typedef struct s_icmp_view
 {
@@ -71,8 +72,9 @@ typedef struct s_ping_ctx {
 	uint16_t            id;
 	bool				is_dgram;
 
-	size_t            sent;
-	size_t            received;
+	size_t              sent;
+	size_t              received;
+    bool                seen[SEQUENCE_COUNT];
 
 	double              rtt_min;
 	double              rtt_max;

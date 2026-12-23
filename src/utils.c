@@ -48,3 +48,17 @@ void    print_initial_log(t_ping_ctx* ctx)
 		DEFAULT_PAYLOAD_SIZE
 	);
 }
+
+void    print_stats(t_ping_ctx *ctx) {
+    int packet_loss = ((ctx->sent - ctx->received) * 100) / ctx->sent;
+
+
+    printf(
+        "--- %s ping statistics ---\n"
+        "%ld packets transmitted, %ld packets received, %d%% packet loss\n"
+        ,ctx->config.destination,
+        ctx->sent,
+        ctx->received,
+        packet_loss
+    );
+}

@@ -135,19 +135,22 @@ void	process_icmp_packet(
 
 		if (parse_echo_reply(ctx, &view, &reply)) {
 			char	ip_str[INET_ADDRSTRLEN];
-			double	time_elapsed = (get_time_us() - reply.timestamp) / 1000;
+			double	round_trip = (double)(get_time_us() - reply.timestamp) / 1000;
+            if (ctx->rtt_min > round_trip) ctx->rtt_min = round_trip;
+            if (ctx->rtt_max < round_trip) ctx->rtt_max = round_trip;
+            ctx->rtt_sum+=round_trip;
 
 			if (inet_ntop(AF_INET, &reply.source, ip_str, INET_ADDRSTRLEN) == NULL) {
 				return;
 			}
 			ctx->received++;
 			printf(
-				"%ld bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms",
+				"%ld bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms\n",
 				reply.icmp_len,
 				ip_str,
 				reply.sequence,
 				reply.ttl,
-				time_elapsed
+				round_trip
 			);
 		}
 	}

@@ -25,6 +25,8 @@ int send_icmp_packet(t_ping_ctx *ctx, uint8_t *packet)
         return (-1);
     }
 
+    // reset element in case of overflow
+    ctx->seen[(uint16_t)ctx->sent] = false;
     ctx->sent++;
 
     return (0);
