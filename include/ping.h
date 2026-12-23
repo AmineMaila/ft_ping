@@ -13,6 +13,13 @@
 # define DEFAULT_LINGER_US   10000000
 # define MAX_PATTERN_SIZE    16
 
+#define IPV4_VERSION_IHL_OFFSET  0
+#define IPV4_TOTAL_LEN_OFFSET    2
+#define IPV4_TTL_OFFSET          8
+#define IPV4_PROTOCOL_OFFSET     9
+#define IPV4_SRC_OFFSET          12
+#define IPV4_DST_OFFSET          16
+
 # define ICMP_TYPE_OFFSET      0
 # define ICMP_CODE_OFFSET      1
 # define ICMP_CHECKSUM_OFFSET  2
@@ -20,13 +27,13 @@
 # define ICMP_SEQ_OFFSET       6
 # define ICMP_PAYLOAD_OFFSET   8
 
-# define IPV4_HEADER_SIZE 20
-# define ICMP_HEADER_SIZE 8
-# define ICMP_MINLEN 8
-# define ICMP_PACKET_SIZE (ICMP_HEADER_SIZE + DEFAULT_PAYLOAD_SIZE)
-# define SEQUENCE_COUNT 65536
-# define RECV_BUFFER_SIZE 65535
-# define DEFAULT_PAYLOAD_SIZE 56
+# define IPV4_HEADER_SIZE 		20
+# define ICMP_HEADER_SIZE 		8
+# define ICMP_MINLEN			8
+# define ICMP_PACKET_SIZE 		(ICMP_HEADER_SIZE + DEFAULT_PAYLOAD_SIZE)
+# define SEQUENCE_COUNT 		65536
+# define RECV_BUFFER_SIZE 		65535
+# define DEFAULT_PAYLOAD_SIZE 	56
 
 typedef struct s_icmp_view
 {
@@ -36,11 +43,17 @@ typedef struct s_icmp_view
     const uint8_t   *icmp;
 } t_icmp_view;
 
+typedef struct s_ping_error
+{
+    uint8_t     type;
+    uint8_t     code;
+    uint16_t    sequence;
+}   t_ping_error;
+
 typedef struct s_ping_reply
 {
     uint64_t        timestamp;
     size_t          icmp_len;
-    struct in_addr  source;
     uint16_t        sequence;
     uint16_t        id;
     uint8_t         ttl;

@@ -44,7 +44,7 @@ int recv_icmp_packet(int fd, uint8_t *buf, size_t capacity)
         NULL
     );
 
-    if (bytes_received == -1)
+    if (bytes_received == -1 && errno != EINTR)
         perror("ft_ping: recvfrom");
 
     return bytes_received;
@@ -91,6 +91,7 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
                 return -1;
             now = get_time_us();
 
+			printf("Sent: %zu\n", ctx->sent);
             if (ctx->config.count != 0
                 && ctx->sent >= ctx->config.count)
 			{
@@ -108,7 +109,7 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
 
         if (status == -1)
 		{
-			if (errno = EINTR)
+			if (errno == EINTR)
 				continue;
             perror("ft_ping: poll");
             return -1;

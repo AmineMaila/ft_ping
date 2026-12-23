@@ -32,7 +32,8 @@ int main(int argc, char **argv)
 	ctx.config.interval_us = DEFAULT_INTERVAL_US;
 	ctx.config.linger_us = DEFAULT_LINGER_US;
 	ctx.config.destination = argv[1];
-	ctx.config.count = 4;
+	ctx.config.count = 3;
+	ctx.config.verbose = true;
     ctx.id = (uint16_t)getpid();
 
 	ctx.res = resolve_host(ctx.config.destination);
@@ -43,8 +44,8 @@ int main(int argc, char **argv)
 	// extract the ip string from FQDNs (used for logs)
 	inet_ntop(AF_INET, &(((struct sockaddr_in *)ctx.res->ai_addr)->sin_addr), ctx.ip_str, INET_ADDRSTRLEN);
 
-    // print initial log
-    printf("PING %s (%s): %d data bytes\n", ctx.config.destination, ctx.ip_str, DEFAULT_PAYLOAD_SIZE);
+	// TODO: move this to after packet crafting
+	print_initial_log(&ctx);
 
     uint8_t packet[ICMP_PACKET_SIZE];
     init_icmp_packet(packet, &ctx);
@@ -59,8 +60,8 @@ int main(int argc, char **argv)
     signal(SIGINT, sigint_handler);
 
     run(&ctx, packet);
-
-    print_stats(&ctx);
+	if (ctx.received + ctx.duplicates != 0)
+    	print_stats(&ctx);
 
     return (0);
 }

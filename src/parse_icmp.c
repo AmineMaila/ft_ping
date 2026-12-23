@@ -1,54 +1,101 @@
 #include "../include/ping.h"
+#include <netinet/in.h>
 #include <netinet/ip_icmp.h>
 #include <arpa/inet.h>
+#include <stdint.h>
 #include <string.h>
 #include <stdio.h>
 
-// static const char *get_icmp_error_message(uint8_t type, uint8_t code)
-// {
-//     switch (type)
-//     {
-//         case ICMP_DEST_UNREACH:
-//             switch (code)
-//             {
-//                 case ICMP_NET_UNREACH:
-//                     return "Destination Network Unreachable";
-//                 case ICMP_HOST_UNREACH:
-//                     return "Destination Host Unreachable";
-//                 case ICMP_PROT_UNREACH:
-//                     return "Destination Protocol Unreachable";
-//                 case ICMP_PORT_UNREACH:
-//                     return "Destination Port Unreachable";
-//                 case ICMP_FRAG_NEEDED:
-//                     return "Fragmentation Needed";
-//                 default:
-//                     return "Destination Unreachable";
-//             }
+static const char *get_icmp_error_message(uint8_t type, uint8_t code)
+{
+    switch (type)
+    {
+        case ICMP_DEST_UNREACH:
+            switch (code)
+            {
+                case ICMP_NET_UNREACH:
+                    return "Destination Network Unreachable";
+                case ICMP_HOST_UNREACH:
+                    return "Destination Host Unreachable";
+                case ICMP_PROT_UNREACH:
+                    return "Destination Protocol Unreachable";
+                case ICMP_PORT_UNREACH:
+                    return "Destination Port Unreachable";
+                case ICMP_FRAG_NEEDED:
+                    return "Fragmentation Needed";
+                default:
+                    return "Destination Unreachable";
+            }
 
-//         case ICMP_TIME_EXCEEDED:
-//             switch (code)
-//             {
-//                 case ICMP_EXC_TTL:
-//                     return "Time to live exceeded";
-//                 case ICMP_EXC_FRAGTIME:
-//                     return "Fragment reassembly time exceeded";
-//                 default:
-//                     return "Time Exceeded";
-//             }
+        case ICMP_TIME_EXCEEDED:
+            switch (code)
+            {
+                case ICMP_EXC_TTL:
+                    return "Time to live exceeded";
+                case ICMP_EXC_FRAGTIME:
+                    return "Fragment reassembly time exceeded";
+                default:
+                    return "Time Exceeded";
+            }
 
-//         case ICMP_PARAMETERPROB:
-//             return "Parameter Problem";
+        case ICMP_PARAMETERPROB:
+            return "Parameter Problem";
 
-//         default:
-//             return "Unknown ICMP error";
-//     }
-// }
+        default:
+            return "Unknown ICMP error";
+    }
+}
 
 static bool is_icmp_error(uint8_t type)
 {
     return (type == ICMP_DEST_UNREACH
          || type == ICMP_TIME_EXCEEDED
          || type == ICMP_PARAMETERPROB);
+}
+
+static bool parse_icmp_error(
+	t_ping_ctx *ctx,
+	t_icmp_view *view,
+	t_ping_error *error
+)
+{
+	uint16_t id;
+	uint16_t sequence;
+
+	if (view->icmp_len < ICMP_HEADER_SIZE
+    	+ IPV4_HEADER_SIZE + ICMP_HEADER_SIZE)
+    	return false;
+	
+	const uint8_t	*og_ip_packet = view->icmp + ICMP_HEADER_SIZE;
+	size_t	ip_hlen = (og_ip_packet[0] & 0x0F) * 4;
+	const uint8_t *og_icmp = og_ip_packet + ip_hlen;
+
+
+	if (ip_hlen < IPV4_HEADER_SIZE)
+		return false;
+
+	if (view->icmp_len < ICMP_HEADER_SIZE
+		+ ip_hlen + ICMP_HEADER_SIZE)
+		return false;
+
+	if (og_ip_packet[IPV4_PROTOCOL_OFFSET] != IPPROTO_ICMP)
+    	return false;
+
+	struct in_addr	dest_ip = ((struct sockaddr_in *)ctx->res->ai_addr)->sin_addr;
+	
+	
+	if (memcmp(og_ip_packet + IPV4_DST_OFFSET, &dest_ip, sizeof(struct in_addr)) != 0)
+		return false;
+
+	memcpy(&id,og_icmp + ICMP_ID_OFFSET,sizeof(id));
+	if (ctx->id != ntohs(id))
+		return false;
+		
+	error->type = view->icmp[ICMP_TYPE_OFFSET];
+	error->code = view->icmp[ICMP_CODE_OFFSET];
+	memcpy(&sequence, view->icmp + ICMP_SEQ_OFFSET, sizeof(error->sequence));
+	error->sequence = ntohs(sequence);
+	return true;
 }
 
 static bool	parse_echo_reply(
@@ -78,7 +125,6 @@ static bool	parse_echo_reply(
 	reply->sequence = ntohs(reply->sequence);
 	reply->id = id;
 	reply->ttl = view->ttl;
-	reply->source = view->source;
 	reply->icmp_len = view->icmp_len;
 	memcpy(&reply->timestamp, view->icmp + ICMP_PAYLOAD_OFFSET, sizeof(reply->timestamp));
 	return true;
@@ -141,7 +187,7 @@ void	process_icmp_packet(
             ctx->rtt_sum+=round_trip;
 			ctx->rtt_sum_sq+=round_trip * round_trip;
 
-			if (inet_ntop(AF_INET, &reply.source, ip_str, INET_ADDRSTRLEN) == NULL)
+			if (inet_ntop(AF_INET, &view.source, ip_str, INET_ADDRSTRLEN) == NULL)
 				return;
 
 			bool	duplicate = ctx->seen[reply.sequence];
@@ -154,7 +200,7 @@ void	process_icmp_packet(
 			}
 
 			printf(
-				"%ld bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms%s\n",
+				"%zu bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms%s\n",
 				reply.icmp_len,
 				ip_str,
 				reply.sequence,
@@ -166,7 +212,20 @@ void	process_icmp_packet(
 	}
 	else if (is_icmp_error(type) && ctx->config.verbose)
 	{
-		//
+		t_ping_error error = {0};
+		if(parse_icmp_error(ctx, &view, &error))
+		{
+			char		ip_str[INET_ADDRSTRLEN];
+			const char	*err_msg = get_icmp_error_message(error.type, error.code);
+			if (inet_ntop(AF_INET, &view.source, ip_str, INET_ADDRSTRLEN) == NULL)
+				return;
+			printf(
+				"%ld bytes from %s: %s\n",
+				view.icmp_len,
+				ip_str,
+				err_msg
+			);
+		}
 	}
 
 }
