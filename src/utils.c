@@ -62,10 +62,10 @@ void    mark_answered(t_ping_ctx *ctx, uint16_t sequence)
 void    print_stats(t_ping_ctx *ctx) {
     int		packet_loss = ((ctx->sent - ctx->received) * 100) / ctx->sent;
 	size_t	n = ctx->received + ctx->duplicates;
-	double	average = ctx->rtt_sum / n;
-	double	variance = (ctx->rtt_sum_sq / n) - average * average;
-	double	stddev = sqrt(variance);
 	char	dup_buf[32] = "";
+	double	average;
+	double	variance;
+	double	stddev;
 
 	if (ctx->duplicates > 0)
 		snprintf(dup_buf, sizeof(dup_buf), ", +%zu duplicates", ctx->duplicates);
@@ -79,7 +79,10 @@ void    print_stats(t_ping_ctx *ctx) {
 		dup_buf,
         packet_loss
     );
-	if (ctx->received + ctx->duplicates > 0)
+	if (n > 0)
+        average = ctx->rtt_sum / n;
+        variance = (ctx->rtt_sum_sq / n) - average * average;
+        stddev = fmax(0.0, sqrt(variance));
         printf(
             "round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n",
             ctx->rtt_min,
