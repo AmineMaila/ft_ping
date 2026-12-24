@@ -69,6 +69,7 @@ typedef struct s_ping_config
 	size_t      preload;
 	uint64_t    interval_us;
     uint64_t    linger_us;
+    uint8_t     ttl;
 
 	uint8_t     pattern[MAX_PATTERN_SIZE];
 	size_t      pattern_len;
@@ -111,5 +112,8 @@ int             run(t_ping_ctx *ctx, uint8_t *packet);
 void			process_icmp_packet(t_ping_ctx *ctx, uint8_t *buffer, size_t buflen);
 void   			print_stats(t_ping_ctx *ctx);
 void            mark_answered(t_ping_ctx *ctx, uint16_t sequence);
+int             validate_config(t_ping_config *config);
+int             parse_args(int argc, char **argv, t_ping_config *config);
+void            print_help(void);
 
 #endif

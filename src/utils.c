@@ -8,6 +8,24 @@
 #include <stdio.h>
 #include "../include/ping.h"
 
+void print_help(void)
+{
+    printf(
+        "Usage: ft_ping [OPTION...] HOST\n"
+        "Send ICMP Echo Requests to a network host.\n"
+        "\n"
+        "  -c, --count=NUMBER       stop after sending NUMBER packets\n"
+        "  -f, --flood              flood ping (root only)\n"
+        "  -i, --interval=NUMBER    wait NUMBER seconds between packets\n"
+        "  -l, --preload=NUMBER     send NUMBER packets immediately\n"
+        "                           before resuming normal mode (root only)\n"
+        "  -p, --pattern=PATTERN    fill ICMP payload with a hexadecimal pattern\n"
+        "      --ttl=NUMBER         set the IP time-to-live (1-255)\n"
+        "  -v, --verbose            verbose output\n"
+        "  -W, --linger=NUMBER      number of seconds to wait for responses\n"
+        "  -h, -?, --help           display this help and exit\n"
+    );
+}
 
 uint64_t    get_time_us(void)
 {
@@ -43,11 +61,14 @@ struct addrinfo *resolve_host(const char* hostname)
 void    print_initial_log(t_ping_ctx* ctx)
 {
 	printf(
-		"PING %s (%s): %d data bytes\n",
+		"PING %s (%s): %d data bytes",
 		ctx->config.destination,
 		ctx->ip_str,
 		PAYLOAD_SIZE
 	);
+    if (ctx->config.verbose)
+        printf(", id 0x%04x = %u", ctx->id, ctx->id);
+    printf("\n");
 }
 
 void    mark_answered(t_ping_ctx *ctx, uint16_t sequence)

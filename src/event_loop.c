@@ -68,6 +68,16 @@ int	get_poll_timeout(uint64_t deadline)
 	return (int)ms;
 }
 
+int    preload(t_ping_ctx *ctx, uint8_t *packet)
+{
+    for (size_t i = 0; i < ctx->config.preload && g_running; i++)
+    {
+        if (send_icmp_packet(ctx, packet) == -1)
+            return -1;
+    }
+    return 0;
+}
+
 int	run(t_ping_ctx *ctx, uint8_t *packet)
 {
     bool            	lingering = false;
@@ -79,9 +89,19 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
     fds[0].fd = ctx->sock;
     fds[0].events = POLLIN;
 
+    if (ctx->config.preload > 0)
+    {
+        preload(ctx, packet);
+        if (ctx->sent >= ctx->config.count)
+        {
+            lingering = true;
+            linger_until = get_time_us() + ctx->config.linger_us;
+        }
+    }
+
     while (g_running)
 	{
-        uint64_t    now = get_time_us();
+        uint64_t now = get_time_us();
 
         if (lingering &&
             (ctx->answers >= ctx->sent || now >= linger_until))
