@@ -1,5 +1,6 @@
 #include "../include/ping.h"
 #include <netinet/in.h>
+#include <unistd.h>
 #include <netinet/ip_icmp.h>
 #include <arpa/inet.h>
 #include <stdint.h>
@@ -218,15 +219,21 @@ void	process_icmp_packet(
 				ctx->received++;
 			}
 
-			printf(
-				"%zu bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms%s\n",
-				reply.icmp_len,
-				ip_str,
-				reply.sequence,
-				reply.ttl,
-				round_trip,
-				duplicate ? " (DUP!)" : ""
-			);
+			if (ctx->config.flood)
+				write(1, "\b", 1);
+			else
+			{
+				printf(
+					"%zu bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms%s\n",
+					reply.icmp_len,
+					ip_str,
+					reply.sequence,
+					reply.ttl,
+					round_trip,
+					duplicate ? " (DUP!)" : ""
+				);
+			}
+			
 		}
 	}
 	else if (is_icmp_error(type))

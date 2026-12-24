@@ -1,5 +1,6 @@
 #include "../include/ping.h"
 #include <stdio.h>
+#include <unistd.h>
 #include <poll.h>
 #include <errno.h>
 #include <string.h>
@@ -24,6 +25,9 @@ int send_icmp_packet(t_ping_ctx *ctx, uint8_t *packet)
         perror("ft_ping: sending packet");
         return (-1);
     }
+
+	if (ctx->config.flood)
+		write(1, ".", 1);
 
     // reset element in case of overflow
     ctx->answered[(uint16_t)ctx->sent] = false;
@@ -92,7 +96,7 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
     if (ctx->config.preload > 0)
     {
         preload(ctx, packet);
-        if (ctx->sent >= ctx->config.count)
+        if (ctx->config.count != 0 && ctx->sent >= ctx->config.count)
         {
             lingering = true;
             linger_until = get_time_us() + ctx->config.linger_us;
@@ -102,7 +106,6 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
     while (g_running)
 	{
         uint64_t now = get_time_us();
-
         if (lingering &&
             (ctx->answers >= ctx->sent || now >= linger_until))
 			break;
