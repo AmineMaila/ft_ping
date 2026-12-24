@@ -63,16 +63,19 @@ void    print_stats(t_ping_ctx *ctx) {
 
     printf(
         "--- %s ping statistics ---\n"
-        "%zu packets transmitted, %zu packets received%s, %d%% packet loss\n"
-		"round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n",
+        "%zu packets transmitted, %zu packets received%s, %d%% packet loss\n",
 		ctx->config.destination,
         ctx->sent,
         ctx->received,
 		dup_buf,
-        packet_loss,
-		ctx->rtt_min,
-		average,
-		ctx->rtt_max,
-		stddev
+        packet_loss
     );
+	if (ctx->received + ctx->duplicates > 0)
+        printf(
+            "round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n",
+            ctx->rtt_min,
+            average,
+            ctx->rtt_max,
+            stddev
+        );
 }

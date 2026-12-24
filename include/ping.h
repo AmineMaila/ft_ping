@@ -88,7 +88,9 @@ typedef struct s_ping_ctx {
 	size_t              sent;
 	size_t              received;
     bool                seen[SEQUENCE_COUNT];
+    bool                answered[SEQUENCE_COUNT];
     size_t              duplicates;
+    size_t              answers;
 
 	double              rtt_min;
 	double              rtt_max;

@@ -60,8 +60,7 @@ int main(int argc, char **argv)
     signal(SIGINT, sigint_handler);
 
     run(&ctx, packet);
-	if (ctx.received + ctx.duplicates != 0)
-    	print_stats(&ctx);
+    print_stats(&ctx);
 
     return (0);
 }
