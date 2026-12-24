@@ -220,7 +220,7 @@ void	process_icmp_packet(
 			}
 
 			if (ctx->config.flood)
-				write(1, "\b", 1);
+				write(1, "\b \b", 3);
 			else
 			{
 				printf(

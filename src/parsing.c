@@ -44,7 +44,7 @@ static bool parse_interval(const char *arg, uint64_t *result)
 
     if (errno == ERANGE || end == arg || *end
         || !isfinite(seconds)
-        || seconds < 0.000001
+        || seconds < 0.01
         || seconds > INT_MAX)
         return false;
 
@@ -69,16 +69,15 @@ bool    parse_pattern(const char *arg, t_ping_config *config)
     size_t  j = 0;
     size_t  len = strlen(arg);
     int     byte;
-    int     high;
     int     low;
 
     if (len == 0 || len > MAX_PATTERN_SIZE * 2)
         return false;
 
     while (i < len) {
-        high = hex_value(arg[i++]);
+        byte = hex_value(arg[i++]);
 
-        if (high == -1)
+        if (byte == -1)
             return false;
 
         if (i < len)
@@ -88,10 +87,11 @@ bool    parse_pattern(const char *arg, t_ping_config *config)
             if (low == -1)
                 return false;
             
-            byte = (high << 4) | low;
+            byte = (byte << 4) | low;
         }
         config->pattern[j++] = (uint8_t)byte;
     }
+	config->pattern_len = j;
     return true;
 }
 
