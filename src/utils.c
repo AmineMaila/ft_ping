@@ -80,6 +80,7 @@ void    print_stats(t_ping_ctx *ctx) {
         packet_loss
     );
 	if (n > 0)
+	{
         average = ctx->rtt_sum / n;
         variance = (ctx->rtt_sum_sq / n) - average * average;
         stddev = fmax(0.0, sqrt(variance));
@@ -90,4 +91,5 @@ void    print_stats(t_ping_ctx *ctx) {
             ctx->rtt_max,
             stddev
         );
+	}
 }
