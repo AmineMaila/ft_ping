@@ -46,7 +46,7 @@ void    print_initial_log(t_ping_ctx* ctx)
 		"PING %s (%s): %d data bytes\n",
 		ctx->config.destination,
 		ctx->ip_str,
-		DEFAULT_PAYLOAD_SIZE
+		PAYLOAD_SIZE
 	);
 }
 

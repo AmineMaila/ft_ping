@@ -3,7 +3,7 @@
 
 void    init_payload(uint8_t *payload, t_ping_config *config)
 {
-    for (size_t i = 0; i < DEFAULT_PAYLOAD_SIZE; i++) {
+    for (size_t i = 0; i < PAYLOAD_SIZE; i++) {
         if (config->pattern_len == 0) {
             payload[i] = (uint8_t)i;
         } else {

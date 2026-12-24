@@ -70,7 +70,6 @@ static bool parse_icmp_error(
 	size_t	ip_hlen = (og_ip_packet[0] & 0x0F) * 4;
 	const uint8_t *og_icmp = og_ip_packet + ip_hlen;
 
-
 	if (ip_hlen < IPV4_HEADER_SIZE)
 		return false;
 
@@ -78,22 +77,28 @@ static bool parse_icmp_error(
 		+ ip_hlen + ICMP_HEADER_SIZE)
 		return false;
 
+	if ((og_ip_packet[0] >> 4) != 4)
+		return false;
+	
 	if (og_ip_packet[IPV4_PROTOCOL_OFFSET] != IPPROTO_ICMP)
     	return false;
 
 	struct in_addr	dest_ip = ((struct sockaddr_in *)ctx->res->ai_addr)->sin_addr;
-	
-	
+
 	if (memcmp(og_ip_packet + IPV4_DST_OFFSET, &dest_ip, sizeof(struct in_addr)) != 0)
 		return false;
 
-	memcpy(&id,og_icmp + ICMP_ID_OFFSET,sizeof(id));
+	memcpy(&id, og_icmp + ICMP_ID_OFFSET, sizeof(id));
 	if (ctx->id != ntohs(id))
+		return false;
+
+	if (og_icmp[ICMP_TYPE_OFFSET] != ICMP_ECHO
+		|| og_icmp[ICMP_CODE_OFFSET] != 0)
 		return false;
 	
     error->type = view->icmp[ICMP_TYPE_OFFSET];
     error->code = view->icmp[ICMP_CODE_OFFSET];
-    memcpy(&sequence, view->icmp + ICMP_SEQ_OFFSET, sizeof(error->sequence));
+    memcpy(&sequence, og_icmp + ICMP_SEQ_OFFSET, sizeof(error->sequence));
 	error->sequence = ntohs(sequence);
 	return true;
 }
@@ -113,20 +118,25 @@ static bool	parse_echo_reply(
         return false;
 
 	uint16_t id;
+	uint64_t timestamp = 0;
 
     memcpy(&id, view->icmp + ICMP_ID_OFFSET, sizeof(id));
 	id = ntohs(id);
-
+	
 	if (id != ctx->id)
 		return false;
-	
+
 	memcpy(&reply->sequence, view->icmp + ICMP_SEQ_OFFSET, sizeof(reply->sequence));
+
+	memcpy(&timestamp, view->icmp + ICMP_PAYLOAD_OFFSET, sizeof(timestamp));
+	if (timestamp > get_time_us())
+		return false;
 
 	reply->sequence = ntohs(reply->sequence);
 	reply->id = id;
 	reply->ttl = view->ttl;
 	reply->icmp_len = view->icmp_len;
-	memcpy(&reply->timestamp, view->icmp + ICMP_PAYLOAD_OFFSET, sizeof(reply->timestamp));
+	reply->timestamp = timestamp;
 	return true;
 }
 
@@ -141,8 +151,15 @@ static bool	parse_ipv4_header(
 
 	// the stored hl is the amount of 4 byte words in the ip header
 	size_t	ip_header_len = (buffer[0] & 0x0F) * 4;
+	if (ip_header_len < IPV4_HEADER_SIZE
+		|| ip_header_len > len)
+		return false;
+
 	uint8_t	*icmp = buffer + ip_header_len;
 	size_t	icmp_len = len - ip_header_len;
+
+	if (icmp_len < ICMP_HEADER_SIZE)
+    	return false;
 
 	if (ip_header_len < IPV4_HEADER_SIZE 
 		|| ip_header_len > len)

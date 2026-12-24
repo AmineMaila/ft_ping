@@ -21,7 +21,7 @@ int send_icmp_packet(t_ping_ctx *ctx, uint8_t *packet)
 
     if (bytes_sent == -1)
 	{
-        perror("ft_ping: sendto");
+        perror("ft_ping: sending packet");
         return (-1);
     }
 
@@ -46,7 +46,7 @@ int recv_icmp_packet(int fd, uint8_t *buf, size_t capacity)
     );
 
     if (bytes_received == -1 && errno != EINTR)
-        perror("ft_ping: recvfrom");
+        perror("ft_ping: receiving packet");
 
     return bytes_received;
 }
@@ -92,12 +92,11 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
                 return -1;
             now = get_time_us();
 
-			// printf("Sent: %zu\n", ctx->sent);
             if (ctx->config.count != 0
                 && ctx->sent >= ctx->config.count)
 			{
                 lingering = true;
-                linger_until = now + ctx->config.linger_us;
+                linger_until = now + ctx->config.linger_us + ctx->config.interval_us;
             }
             else
 			{
@@ -128,7 +127,7 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
 					continue;
 				return -1;
 			}
-			if (bytes_received > 0)
+			else if (bytes_received > 0)
 				process_icmp_packet(ctx, buffer, (size_t)bytes_received);
         }
     }
