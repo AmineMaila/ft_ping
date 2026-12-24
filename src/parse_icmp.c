@@ -90,10 +90,10 @@ static bool parse_icmp_error(
 	memcpy(&id,og_icmp + ICMP_ID_OFFSET,sizeof(id));
 	if (ctx->id != ntohs(id))
 		return false;
-		
-	error->type = view->icmp[ICMP_TYPE_OFFSET];
-	error->code = view->icmp[ICMP_CODE_OFFSET];
-	memcpy(&sequence, view->icmp + ICMP_SEQ_OFFSET, sizeof(error->sequence));
+	
+    error->type = view->icmp[ICMP_TYPE_OFFSET];
+    error->code = view->icmp[ICMP_CODE_OFFSET];
+    memcpy(&sequence, view->icmp + ICMP_SEQ_OFFSET, sizeof(error->sequence));
 	error->sequence = ntohs(sequence);
 	return true;
 }
@@ -182,13 +182,15 @@ void	process_icmp_packet(
 		if (parse_echo_reply(ctx, &view, &reply)) {
 			char	ip_str[INET_ADDRSTRLEN];
 			double	round_trip = (double)(get_time_us() - reply.timestamp) / 1000;
+
+            mark_answered(ctx, reply.sequence);
             if (ctx->rtt_min > round_trip) ctx->rtt_min = round_trip;
             if (ctx->rtt_max < round_trip) ctx->rtt_max = round_trip;
             ctx->rtt_sum+=round_trip;
 			ctx->rtt_sum_sq+=round_trip * round_trip;
 
 			if (inet_ntop(AF_INET, &view.source, ip_str, INET_ADDRSTRLEN) == NULL)
-				return;
+				strcpy(ip_str, "unknown");
 
 			bool	duplicate = ctx->seen[reply.sequence];
 			if (duplicate == true)
@@ -210,21 +212,26 @@ void	process_icmp_packet(
 			);
 		}
 	}
-	else if (is_icmp_error(type) && ctx->config.verbose)
+	else if (is_icmp_error(type))
 	{
 		t_ping_error error = {0};
-		if(parse_icmp_error(ctx, &view, &error))
+		if (parse_icmp_error(ctx, &view, &error))
 		{
-			char		ip_str[INET_ADDRSTRLEN];
-			const char	*err_msg = get_icmp_error_message(error.type, error.code);
-			if (inet_ntop(AF_INET, &view.source, ip_str, INET_ADDRSTRLEN) == NULL)
-				return;
-			printf(
-				"%ld bytes from %s: %s\n",
-				view.icmp_len,
-				ip_str,
-				err_msg
-			);
+            mark_answered(ctx, error.sequence);
+            if (ctx->config.verbose)
+            {
+                char		ip_str[INET_ADDRSTRLEN];
+                const char	*err_msg = get_icmp_error_message(error.type, error.code);
+
+                if (inet_ntop(AF_INET, &view.source, ip_str, INET_ADDRSTRLEN) == NULL)
+                    return;
+                printf(
+                    "%ld bytes from %s: %s\n",
+                    view.icmp_len,
+                    ip_str,
+                    err_msg
+                );
+            }
 		}
 	}
 

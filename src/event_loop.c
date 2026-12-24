@@ -84,7 +84,7 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
         uint64_t    now = get_time_us();
 
         if (lingering &&
-            (ctx->received >= ctx->sent || now >= linger_until))
+            (ctx->answers >= ctx->sent || now >= linger_until))
 			break;
 
         if (!lingering && now >= next_send_at) {
@@ -92,7 +92,7 @@ int	run(t_ping_ctx *ctx, uint8_t *packet)
                 return -1;
             now = get_time_us();
 
-			printf("Sent: %zu\n", ctx->sent);
+			// printf("Sent: %zu\n", ctx->sent);
             if (ctx->config.count != 0
                 && ctx->sent >= ctx->config.count)
 			{

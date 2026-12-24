@@ -110,4 +110,6 @@ void            init_payload(uint8_t *payload, t_ping_config *config);
 int             run(t_ping_ctx *ctx, uint8_t *packet);
 void			process_icmp_packet(t_ping_ctx *ctx, uint8_t *buffer, size_t buflen);
 void   			print_stats(t_ping_ctx *ctx);
+void            mark_answered(t_ping_ctx *ctx, uint16_t sequence);
+
 #endif

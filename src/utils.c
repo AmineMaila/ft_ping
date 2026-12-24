@@ -50,6 +50,15 @@ void    print_initial_log(t_ping_ctx* ctx)
 	);
 }
 
+void    mark_answered(t_ping_ctx *ctx, uint16_t sequence)
+{
+    if (!ctx->answered[sequence])
+    {
+        ctx->answered[sequence] = true;
+        ctx->answers++;
+    }
+}
+
 void    print_stats(t_ping_ctx *ctx) {
     int		packet_loss = ((ctx->sent - ctx->received) * 100) / ctx->sent;
 	size_t	n = ctx->received + ctx->duplicates;
