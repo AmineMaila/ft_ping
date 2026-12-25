@@ -130,7 +130,7 @@ int parse_args(int argc, char **argv, t_ping_config *config)
         {
             case 'h':
                 print_help();
-                break;
+				exit(0);
 
             case 'v':
                 config->verbose = true;
@@ -166,6 +166,7 @@ int parse_args(int argc, char **argv, t_ping_config *config)
 
             case 'p':
                 if (!parse_pattern(optarg, config))
+					fprintf("");
                     return invalid_value(optarg);
                 break;
 
@@ -183,9 +184,13 @@ int parse_args(int argc, char **argv, t_ping_config *config)
                 if (optopt == '?')
                 {
                     print_help();
-                    break;
+                    exit(0);
                 }
-                fprintf(stderr, "ft_ping: unknown option\n");
+				if (optopt)
+                	fprintf(stderr, "ft_ping: invalid option -- '%c'\n", optopt);
+				else
+                	fprintf(stderr, "ft_ping: unrecognized option -- '%s'\n", argv[optind - 1]);
+				fprintf(stderr, "Try 'ft_ping -?' for more information.\n");
                 return -1;
         }
     }
@@ -193,6 +198,7 @@ int parse_args(int argc, char **argv, t_ping_config *config)
     if (optind == argc)
     {
         fprintf(stderr, "ft_ping: missing host operand\n");
+		fprintf(stderr, "Try 'ft_ping -?' for more information.\n");
         return -1;
     }
 

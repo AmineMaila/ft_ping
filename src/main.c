@@ -1,4 +1,3 @@
-#include <time.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <sys/types.h>
@@ -17,11 +16,6 @@ void    sigint_handler(int signum) {
 
 int main(int argc, char **argv)
 {
-	if (argc == 1) {
-		printf("ft_ping: missing host operand\n"
-			"Try 'ft_ping -?' for more information.\n");
-		return 1;
-	}
     uint8_t     packet[ICMP_PACKET_SIZE];
 	t_ping_ctx ctx = {
         .sock = -1,
