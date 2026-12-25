@@ -38,7 +38,7 @@ sequenceDiagram
 
 ### Inside the 64-byte ICMP message
 
-![ICMP Echo packet layout showing type, code, checksum, identifier, sequence number and data](https://www.researchgate.net/profile/Md-Nazmul-Islam-2/publication/316727741/figure/fig5/AS:614213521268736@1523451323001/CMP-packet-structure.png)
+<img width="850" height="340" alt="170272692-4bccfc86-d7ae-4145-ac28-64d0cd654ef4" src="https://github.com/user-attachments/assets/2bb61393-5cd7-4c91-ab82-b166786585fb" />
 
 The identifier and sequence number (`icmp_seq`) match a reply to a request. The checksum covers the entire ICMP message and helps detect corruption.
 
