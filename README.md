@@ -38,7 +38,7 @@ sequenceDiagram
 
 ### Inside the 64-byte ICMP message
 
-<img width="850" height="340" alt="170272692-4bccfc86-d7ae-4145-ac28-64d0cd654ef4" src="https://github.com/user-attachments/assets/2bb61393-5cd7-4c91-ab82-b166786585fb" />
+<img width="293" height="150" alt="download" src="https://github.com/user-attachments/assets/841d314e-4858-4bc2-93c9-419ecf9ec80c" />
 
 The identifier and sequence number (`icmp_seq`) match a reply to a request. The checksum covers the entire ICMP message and helps detect corruption.
 
