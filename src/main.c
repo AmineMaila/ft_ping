@@ -70,5 +70,5 @@ int main(int argc, char **argv)
 
 	freeaddrinfo(ctx.res);
 	close(ctx.sock);
-    return (0);
+    return (ctx.received == 0);
 }

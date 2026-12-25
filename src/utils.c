@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdint.h>
 #include <time.h>
 #include <sys/socket.h>
@@ -51,7 +52,7 @@ struct addrinfo *resolve_host(const char* hostname)
 	int status = getaddrinfo(hostname, NULL, &hints, &res);
 
 	if (status != 0) {
-		fprintf(stderr, "ft_ping: %s: %s\n", hostname, gai_strerror(status));
+		fprintf(stderr, "ft_ping: unknown host\n");
 		return NULL;
 	}
 
@@ -81,7 +82,7 @@ void    mark_answered(t_ping_ctx *ctx, uint16_t sequence)
 }
 
 void    print_stats(t_ping_ctx *ctx) {
-    int		packet_loss = ((ctx->sent - ctx->received) * 100) / ctx->sent;
+    int		packet_loss = ctx->sent ? ((ctx->sent - ctx->received) * 100) / ctx->sent : 0;
 	size_t	n = ctx->received + ctx->duplicates;
 	char	dup_buf[32] = "";
 	double	average;
@@ -104,7 +105,7 @@ void    print_stats(t_ping_ctx *ctx) {
 	{
         average = ctx->rtt_sum / n;
         variance = (ctx->rtt_sum_sq / n) - average * average;
-        stddev = fmax(0.0, sqrt(variance));
+        stddev = sqrt(fmax(0.0, variance));
         printf(
             "round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n",
             ctx->rtt_min,
@@ -113,4 +114,51 @@ void    print_stats(t_ping_ctx *ctx) {
             stddev
         );
 	}
+}
+
+static uint16_t read_16bits(const uint8_t *p)
+{
+	return (uint16_t)(p[0] << 8) | p[1];
+}
+
+void	dump_icmp_error(t_icmp_view *view)
+{
+	const uint8_t	*ip = view->icmp + ICMP_HEADER_SIZE;
+	char			src[INET_ADDRSTRLEN];
+	char			dst[INET_ADDRSTRLEN];
+	size_t			hlen = (ip[0] & 0x0F) * 4;
+	uint16_t		total = read_16bits(ip + 2);
+	const uint8_t	*icmp = ip + hlen;
+
+	printf("IP Hdr Dump:\n ");
+	for (size_t i = 0; i < IPV4_HEADER_SIZE; i++)
+		printf("%02x%s", ip[i], i % 2 ? " " : "");
+	printf("\n");
+
+	printf("Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src\tDst\tData\n");
+	// version, Header_len, TOS, Total Len.
+	printf(" %x  %x  %02x %04x", ip[0] >> 4, ip[0] & 0x0F, ip[1], total);
+	// ID, Flag, fragment offset.
+	printf(" %04x   %x %04x", read_16bits(ip + 4), ip[6] >> 5, (ip[6] & 0x1F) << 8 | ip[7]);
+	// TTL, Protocol, fragment offset.
+	printf("  %02x  %02x %04x", ip[8], ip[9], read_16bits(ip + 10));
+
+	inet_ntop(AF_INET, ip + 12, src, sizeof(src));
+	inet_ntop(AF_INET, ip + 16, dst, sizeof(dst));
+
+	printf(" %s %s ", src, dst);
+	// extra ip options
+	for (size_t i = IPV4_HEADER_SIZE; i < hlen; i++)
+		printf ("%02x", ip[i]);
+	printf("\n");
+
+	// ICMP dump
+	printf(
+		"ICMP: type %u, code %u, size %zu, id 0x%04x, seq 0x%04x\n",
+		icmp[0], icmp[1],
+		total > hlen ? total - hlen : 0,
+		read_16bits(icmp + 4),
+		read_16bits(icmp + 6)
+	);
+
 }

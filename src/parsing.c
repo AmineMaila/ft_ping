@@ -159,7 +159,7 @@ int parse_args(int argc, char **argv, t_ping_config *config)
                 break;
 
             case 'W':
-                if (!parse_uint(optarg, 0, INT_MAX, &value))
+                if (!parse_uint(optarg, 1, INT_MAX, &value))
                     return invalid_value(optarg);
                 config->linger_us = (uint64_t)value * 1000000;
                 break;

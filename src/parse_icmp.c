@@ -66,7 +66,7 @@ static bool parse_icmp_error(
 	if (view->icmp_len < ICMP_HEADER_SIZE
     	+ IPV4_HEADER_SIZE + ICMP_HEADER_SIZE)
     	return false;
-	
+
 	const uint8_t	*og_ip_packet = view->icmp + ICMP_HEADER_SIZE;
 	size_t	ip_hlen = (og_ip_packet[0] & 0x0F) * 4;
 	const uint8_t *og_icmp = og_ip_packet + ip_hlen;
@@ -242,20 +242,20 @@ void	process_icmp_packet(
 		if (parse_icmp_error(ctx, &view, &error))
 		{
             mark_answered(ctx, error.sequence);
-            if (ctx->config.verbose)
-            {
-                char		ip_str[INET_ADDRSTRLEN];
-                const char	*err_msg = get_icmp_error_message(error.type, error.code);
 
-                if (inet_ntop(AF_INET, &view.source, ip_str, INET_ADDRSTRLEN) == NULL)
-                    return;
-                printf(
-                    "%ld bytes from %s: %s\n",
-                    view.icmp_len,
-                    ip_str,
-                    err_msg
-                );
-            }
+			char		ip_str[INET_ADDRSTRLEN];
+			const char	*err_msg = get_icmp_error_message(error.type, error.code);
+
+			if (inet_ntop(AF_INET, &view.source, ip_str, INET_ADDRSTRLEN) == NULL)
+				return;
+			printf(
+				"%ld bytes from %s: %s\n",
+				view.icmp_len,
+				ip_str,
+				err_msg
+			);
+            if (ctx->config.verbose)
+				dump_icmp_error(&view);
 		}
 	}
 

@@ -115,5 +115,6 @@ void            mark_answered(t_ping_ctx *ctx, uint16_t sequence);
 int             validate_config(t_ping_config *config);
 int             parse_args(int argc, char **argv, t_ping_config *config);
 void            print_help(void);
+void			dump_icmp_error(t_icmp_view *view);
 
 #endif
