@@ -166,7 +166,6 @@ int parse_args(int argc, char **argv, t_ping_config *config)
 
             case 'p':
                 if (!parse_pattern(optarg, config))
-					fprintf("");
                     return invalid_value(optarg);
                 break;
 
